@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self'">
+<title>iDBetter - 听读模式</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg-card: #16213e;
+    --text: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --primary: #07C160;
+    --primary-hover: #06AD56;
+    --border: #2a2a4a;
+    --accent: #ffc107;
+    --danger: #FA5151;
+    --radius: 8px;
+    --sentence-active-bg: rgba(255,193,7,0.2);
+    --char-correct: #07C160;
+    --char-wrong: #FA5151;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: '微软雅黑', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Titlebar */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    background: var(--bg-card);
+    -webkit-app-region: drag;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .titlebar-title {
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding-left: 8px;
+  }
+  .titlebar-btns {
+    display: flex;
+    gap: 2px;
+    -webkit-app-region: no-drag;
+  }
+  .titlebar-btns button {
+    width: 32px; height: 28px;
+    border: none; background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px; cursor: pointer;
+    border-radius: 4px;
+  }
+  .titlebar-btns button:hover { background: rgba(255,255,255,0.1); }
+  .titlebar-btns .btn-close:hover { background: #FA5151; color: white; }
+
+  /* Text area */
+  .listen-text-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    font-size: 18px;
+    line-height: 2.2;
+    letter-spacing: 1px;
+    user-select: text;
+  }
+  .listen-text-area .sentence {
+    display: inline;
+    padding: 2px 4px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .listen-text-area .sentence:hover {
+    background: rgba(255,255,255,0.05);
+  }
+  .listen-text-area .sentence.active {
+    background: var(--sentence-active-bg);
+    border-radius: 4px;
+  }
+  .listen-text-area .sentence.selection-range {
+    background: rgba(7,193,96,0.15);
+  }
+
+  /* Comparison result area */
+  .comparison-area {
+    padding: 12px 24px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    min-height: 50px;
+    display: none;
+  }
+  .comparison-area.show { display: block; }
+  .comparison-area .target-text {
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+  }
+  .comparison-area .result-text {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .comparison-area .char-correct { color: var(--char-correct); }
+  .comparison-area .char-wrong { color: var(--char-wrong); text-decoration: underline; }
+  .comparison-area .char-missing { color: var(--text-secondary); text-decoration: line-through; }
+
+  /* Control bar */
+  .control-bar {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .control-row label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .btn-circle {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-circle:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-circle:active { transform: scale(0.95); }
+  .btn-circle.play-btn { width: 44px; height: 44px; font-size: 18px; }
+
+  select, input[type="range"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 4px 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  input[type="range"] {
+    width: 80px;
+    padding: 0;
+    accent-color: var(--primary);
+  }
+  .btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--primary); color: var(--primary); }
+  .btn.btn-primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .btn.btn-primary:hover { background: var(--primary-hover); }
+  .btn.btn-accent {
+    background: var(--accent);
+    color: #333;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toggle-label input { accent-color: var(--primary); }
+
+  .status-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-left: auto;
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<!-- Titlebar -->
+<div class="titlebar">
+  <span class="titlebar-title">🎧 听读模式 - <span id="card-title">...</span></span>
+  <div class="titlebar-btns">
+    <button title="最小化" onclick="window.electronAPI.minimizeListenWindow()">─</button>
+    <button title="最大化" onclick="window.electronAPI.maximizeListenWindow()">□</button>
+    <button class="btn-close" title="关闭" onclick="window.electronAPI.closeListenWindow()">✕</button>
+  </div>
+</div>
+
+<!-- Text display -->
+<div class="listen-text-area" id="text-area">
+  <div id="sentence-container"></div>
+</div>
+
+<!-- Comparison result -->
+<div class="comparison-area" id="comparison-area">
+  <div class="target-text" id="target-text"></div>
+  <div class="result-text" id="result-text"></div>
+</div>
+
+<!-- Control bar -->
+<div class="control-bar">
+  <!-- Play controls -->
+  <div class="control-row">
+    <button class="btn-circle" id="btn-stop" title="停止">⏹</button>
+    <button class="btn-circle play-btn" id="btn-play" title="播放">▶</button>
+    <button class="btn-circle" id="btn-pause" title="暂停" style="display:none;">⏸</button>
+    <button class="btn btn-accent" id="btn-continue" title="继续跟读" style="display:none;">继续 ▶</button>
+    <span class="status-text" id="status-text">就绪</span>
+  </div>
+
+  <!-- Basic settings -->
+  <div class="control-row">
+    <label>速度</label>
+    <input type="range" id="speed-slider" min="0.5" max="2.0" step="0.1" value="1.0" title="朗读速度">
+    <span id="speed-val" style="font-size:12px;color:var(--text-secondary);min-width:30px;">1.0x</span>
+    <label>音量</label>
+    <input type="range" id="volume-slider" min="0" max="100" step="5" value="80" title="音量">
+    <span id="volume-val" style="font-size:12px;color:var(--text-secondary);min-width:30px;">80</span>
+  </div>
+
+  <!-- Loop & selection -->
+  <div class="control-row">
+    <label>循环</label>
+    <select id="loop-select">
+      <option value="none">不循环</option>
+      <option value="all">循环整卡</option>
+      <option value="sentence">循环当前句</option>
+    </select>
+    <button class="btn" id="btn-selection-loop" title="选中片段循环朗读">🔁 片段循环</button>
+    <button class="btn" id="btn-clear-selection" style="display:none;">清除选区</button>
+  </div>
+
+  <hr>
+
+  <!-- Follow mode -->
+  <div class="control-row">
+    <label class="toggle-label">
+      <input type="checkbox" id="follow-toggle"> 跟读模式
+    </label>
+    <select id="follow-submode" style="display:none;">
+      <option value="lineByLine">逐句跟读</option>
+      <option value="leadRead">领读跟读</option>
+    </select>
+    <select id="split-select">
+      <option value="strict">严格分句 (。？！)</option>
+      <option value="loose">细分句 (，；)</option>
+    </select>
+    <button class="btn" id="btn-next-sentence" style="display:none;">下一句</button>
+    <button class="btn" id="btn-retry" style="display:none;">重试</button>
+  </div>
+</div>
+
+<script src="../js/utils.js"></script>
+<script src="../js/listenMode.js"></script>
+</body>
+</html>

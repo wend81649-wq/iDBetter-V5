@@ -1,0 +1,27 @@
+{
+  "appName": "iDBetter",
+  "version": "4.0.0",
+  "window": {
+    "defaultWidth": 1200,
+    "defaultHeight": 800,
+    "minWidth": 960,
+    "minHeight": 600
+  },
+  "database": {
+    "path": "%APPDATA%/iDBetter/data.json"
+  },
+  "theme": {
+    "primaryColor": "#07C160",
+    "primaryLight": "#E8F7EF",
+    "bgMain": "#F5F5F5",
+    "bgSidebar": "#F5F5F5",
+    "bgContent": "#FFFFFF",
+    "textPrimary": "#111111",
+    "textSecondary": "#666666",
+    "borderColor": "#E5E5E5",
+    "hoverBg": "#F0F0F0",
+    "radiusSm": "4px",
+    "radiusMd": "8px",
+    "radiusLg": "12px"
+  }
+}
